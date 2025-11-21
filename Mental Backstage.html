@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Galería - Revelar Imágenes</title>
+
+<style>
+    body {
+        margin: 0;
+        background: linear-gradient(to bottom, #000000, #444444);
+        color: white;
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    /* ==== MENÚ DE MINIATURAS EN FILA HORIZONTAL ==== */
+    #menu {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;   /* 3 columnas */
+        width: 100vw;
+        height: 100vh;
+    }
+
+    .miniatura {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .miniatura img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;   /* Mantiene proporción, no deforma */
+        transition: 0.4s ease;
+    }
+
+    .miniatura:hover img {
+        transform: scale(1.06);
+    }
+
+    /* ==== VISOR DEL EFECTO ==== */
+    #viewer {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: black;
+    }
+
+    #foto-abajo {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+
+    #canvas-arriba {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    #volver {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0,0,0,0.6);
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 18px;
+        cursor: pointer;
+        z-index: 10;
+        color: white;
+    }
+
+    #volver:hover {
+        background: rgba(255,255,255,0.25);
+    }
+</style>
+</head>
+
+<body>
+
+<!-- MENÚ DE MINIATURAS EN FILA -->
+<div id="menu">
+
+    <div class="miniatura" onclick="abrir('tamp_arriba.jpg', 'tamp_abajo.jpg')">
+        <img src="tamp_arriba.jpg">
+    </div>
+
+    <div class="miniatura" onclick="abrir('vcz_arriba.jpg', 'vcz_abajo.jpg')">
+        <img src="vcz_arriba.jpg">
+    </div>
+
+    <div class="miniatura" onclick="abrir('ags_arriba.jpg', 'ags_abajo.jpg')">
+        <img src="ags_arriba.jpg">
+    </div>
+
+</div>
+
+<!-- VISOR PRINCIPAL -->
+<div id="viewer">
+    <div id="volver" onclick="cerrar()">⬅ Regresar</div>
+    <img id="foto-abajo">
+    <canvas id="canvas-arriba"></canvas>
+</div>
+
+
+<script>
+function abrir(arribaSrc, abajoSrc) {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("viewer").style.display = "block";
+
+    const abajo = document.getElementById("foto-abajo");
+    abajo.src = abajoSrc;
+
+    const canvas = document.getElementById("canvas-arriba");
+    const ctx = canvas.getContext("2d");
+
+    const imgArriba = new Image();
+    imgArriba.src = arribaSrc;
+
+    imgArriba.onload = () => {
+        let W = window.innerWidth;
+        let H = window.innerHeight;
+        canvas.width = W;
+        canvas.height = H;
+
+        const origW = imgArriba.width;
+        const origH = imgArriba.height;
+
+        const scale = Math.min(W / origW, H / origH);
+        const drawW = origW * scale;
+        const drawH = origH * scale;
+        const offsetX = (W - drawW) / 2;
+        const offsetY = (H - drawH) / 2;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(imgArriba, offsetX, offsetY, drawW, drawH);
+
+        let pintando = false;
+
+        const start = () => pintando = true;
+        const end = () => pintando = false;
+
+        canvas.onmousedown = start;
+        canvas.onmouseup = end;
+        canvas.onmouseleave = end;
+
+        canvas.ontouchstart = start;
+        canvas.ontouchend = end;
+
+        canvas.onmousemove = dibujar;
+        canvas.ontouchmove = e => {
+            const t = e.touches[0];
+            dibujar({ offsetX: t.clientX, offsetY: t.clientY });
+        };
+
+        function dibujar(e) {
+            if (!pintando) return;
+
+            ctx.globalCompositeOperation = "destination-out";
+
+            const brushW = 120;
+            const brushH = 60;
+
+            const grad = ctx.createRadialGradient(
+                e.offsetX, e.offsetY, 10,
+                e.offsetX, e.offsetY, brushW
+            );
+
+            grad.addColorStop(0, "rgba(0,0,0,1)");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+
+            ctx.fillStyle = grad;
+
+            ctx.beginPath();
+            ctx.ellipse(
+                e.offsetX,
+                e.offsetY,
+                brushW,
+                brushH,
+                Math.PI / 6,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        }
+    };
+}
+
+function cerrar() {
+    document.getElementById("viewer").style.display = "none";
+    document.getElementById("menu").style.display = "grid";
+
+    const canvas = document.getElementById("canvas-arriba");
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+</script>
+
+</body>
+</html>
